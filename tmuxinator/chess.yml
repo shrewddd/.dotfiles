@@ -1,0 +1,26 @@
+name: Chess
+
+frontend: &frontend_root ~/Code/Projects/Chess/Frontend
+backend: &backend_root ~/Code/Projects/Chess/Backend
+core: &core_root ~/Code/Projects/Chess/Core
+
+windows:
+  - Front:
+      root: *frontend_root
+      panes:
+        - nvim
+
+  - Back:
+      root: *backend_root
+      panes:
+        - source venv/bin/activate && nvim
+
+  - Core:
+      root: *core_root
+      panes:
+        - source venv/bin/activate && nvim
+
+  - Server:
+      root: *backend_root
+      panes:
+        - source venv/bin/activate && fastapi dev app/main.py

@@ -1,0 +1,23 @@
+name: factory
+
+frontend: &frontend_root ~/Code/Projects/Factory/FactoryFrontend
+backend: &backend_root ~/Code/Projects/Factory/FactoryBackend
+
+windows:
+  - Front:
+      root: *frontend_root
+      panes:
+        - nvim
+
+  - Back:
+      root: *backend_root
+      panes:
+        - nvim
+
+  - Docker:
+      root: *backend_root
+
+  - SQL:
+      root: *backend_root
+      panes:
+        - send_keys: "docker compose exec postgres psql -U shrewd -d factory"
