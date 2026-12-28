@@ -9,21 +9,6 @@ local function read_command(cmd)
   return output
 end
 
-local function get_apps_in_workspace(ws)
-  local output = read_command("aerospace list-windows --workspace " .. ws)
-  local apps = {}
-
-  for line in output:gmatch("[^\n]+") do
-    local _, app_name = line:match("^(%d+)%s*|%s*([^|]+)")
-    if app_name then
-      app_name = app_name:gsub("^%s*(.-)%s*$", "%1")
-      table.insert(apps, app_name)
-    end
-  end
-
-  return apps
-end
-
 local function lines(str)
   local t = {}
   for line in str:gmatch("[^\n]+") do
@@ -34,47 +19,55 @@ end
 
 local workspace_items = {}
 local workspaces = lines(read_command("aerospace list-workspaces --all"))
+local focused_workspace = read_command("aerospace list-workspaces --focused"):match("[^\n]+")
+local refresh_in_progress = false
 
-local function update_spaces()
-  local focused_ws = read_command("aerospace list-workspaces --focused"):gsub("%s+", "")
+local function update_spaces(windows)
+  local icons_by_workspace = {}
+  for _, window in ipairs(windows) do
+    local workspace = window.workspace
+    local app_name = window["app-name"]
+    local app_icons = icons_by_workspace[workspace] or {}
+    app_icons[#app_icons + 1] = icons[app_name] or app_name
+    icons_by_workspace[workspace] = app_icons
+  end
 
   for i, ws in ipairs(workspaces) do
-    local space = workspace_items[i]
-    if not space then goto continue end
-
-    local apps = get_apps_in_workspace(ws)
-    local is_focused = (focused_ws == ws)
-
+    local is_focused = focused_workspace == ws
     local icon_color = is_focused and colors.space.text.active or colors.space.text.inactive
     local background_color = is_focused and colors.space.background.active or colors.space.background.inactive
+    local app_icons = icons_by_workspace[ws] or {}
 
-    -- 🧠 Build icon string for all apps
-    local icon_strings = {}
-    for _, app_name in ipairs(apps) do
-      local icon = icons[app_name] or app_name
-      table.insert(icon_strings, icon)
-    end
-    local label_string = table.concat(icon_strings, " ")
-
-    local is_empty = (#apps == 0)
-
-    space:set({
+    workspace_items[i]:set({
       icon = {
         color = icon_color,
         string = ws,
       },
       label = {
-        string = label_string,
-        drawing = not is_empty,
+        string = table.concat(app_icons, " "),
+        drawing = #app_icons > 0,
         color = icon_color,
       },
       background = {
         color = background_color,
       },
     })
-
-    ::continue::
   end
+end
+
+local function refresh_spaces(env)
+  if env.FOCUSED then
+    focused_workspace = env.FOCUSED
+  end
+  if refresh_in_progress then return end
+
+  refresh_in_progress = true
+  sbar.exec("aerospace list-windows --all --json --format '%{workspace} %{app-name}'", function(windows, exit_code)
+    refresh_in_progress = false
+    if exit_code == 0 and type(windows) == "table" then
+      update_spaces(windows)
+    end
+  end)
 end
 
 for i, ws in ipairs(workspaces) do
@@ -98,10 +91,11 @@ for i, ws in ipairs(workspaces) do
   })
 
   workspace_items[i] = space
-
-  space:subscribe("aerospace_workspace_change", function()
-    update_spaces()
-  end)
 end
 
-update_spaces()
+sbar.add("event", "aerospace_workspace_change")
+local refresh = sbar.add("item", "aerospace.refresh", {
+  drawing = false,
+  update_freq = 2,
+})
+refresh:subscribe({ "aerospace_workspace_change", "space_windows_change", "routine", "forced" }, refresh_spaces)

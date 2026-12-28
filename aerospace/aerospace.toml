@@ -18,7 +18,7 @@ inner.vertical = 6
 outer.left = 6
 outer.bottom = 6
 outer.right = 6
-outer.top = 40
+outer.top = 10
 
 [mode.main.binding]
 cmd-r = 'mode resize'
@@ -33,7 +33,7 @@ cmd-j = 'focus down'
 cmd-k = 'focus up'
 cmd-l = 'focus right'
 
-cmd-f = 'fullscreen'
+# cmd-f = 'fullscreen'
 
 cmd-shift-h = 'move left'
 cmd-shift-j = 'move down'
