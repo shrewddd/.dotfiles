@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+pattern='^[[:space:]]*co-authored-by[[:space:]]*:'
+
+if [ "$1" = strip ]; then
+    message=$2
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    grep -viE "$pattern" "$message" > "$tmp" || [ "$?" = 1 ]
+    cmp -s "$tmp" "$message" || cat "$tmp" > "$message"
+    exit 0
+fi
+
+[ "$1" = check ] || exit 1
+remote=$2
+while read -r _ tip _ base; do
+    case "$tip" in *[!0]*) ;; *) continue ;; esac  # deletion
+    case "$base" in
+        *[!0]*) exclude="$base" ;;
+        *) exclude="--remotes=$remote" ;;  # new ref
+    esac
+    bad=$(git rev-list -1 -i --extended-regexp --grep="$pattern" "$tip" --not "$exclude")
+    if [ -n "$bad" ]; then
+        echo "Push blocked. Remove the Co-authored-by line in $bad." >&2
+        exit 1
+    fi
+done

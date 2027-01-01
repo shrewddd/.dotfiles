@@ -1,0 +1,11 @@
+# Git 2.54+. Enable once with
+# git config --global --add include.path '~/.dotfiles/agent-policy/gitconfig'
+
+[hook "strip-coauthors"]
+    event = prepare-commit-msg
+    event = commit-msg
+    command = ~/.dotfiles/agent-policy/no-coauthors strip
+
+[hook "check-coauthors"]
+    event = pre-push
+    command = ~/.dotfiles/agent-policy/no-coauthors check
